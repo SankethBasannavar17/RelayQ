@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: relayq
+      POSTGRES_USER: relayq
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-relayq}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relayq -d relayq"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend-1:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/relayq
+      DB_USERNAME: relayq
+      DB_PASSWORD: ${DB_PASSWORD:-relayq}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RELAYQ_API_KEY: ${RELAYQ_API_KEY:-relayq-local-dev-key}
+      RELAYQ_WORKER_ID: worker-1
+      RELAYQ_WORKER_CONCURRENCY: 4
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  backend-2:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/relayq
+      DB_USERNAME: relayq
+      DB_PASSWORD: ${DB_PASSWORD:-relayq}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RELAYQ_API_KEY: ${RELAYQ_API_KEY:-relayq-local-dev-key}
+      RELAYQ_WORKER_ID: worker-2
+      RELAYQ_WORKER_CONCURRENCY: 4
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend-1
+
+volumes:
+  pgdata:

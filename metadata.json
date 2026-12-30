@@ -1,0 +1,6 @@
+{
+  "name": "RelayQ Repository Workbench",
+  "description": "Interactive distributed workflow engine prototype with independent workers, leases, fencing tokens, retries, DLQ replay, DAG workflows, idempotent payments, fail-open Redis, live metrics, and REST API tester.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
